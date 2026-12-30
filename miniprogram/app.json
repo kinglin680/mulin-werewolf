@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "pages/table/table"
+  ],
+  "window": {
+    "navigationBarTitleText": "暮林 · 狼人杀",
+    "navigationBarBackgroundColor": "#0c1821",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0c1821"
+  },
+  "style": "v2"
+}

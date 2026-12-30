@@ -1,0 +1,14 @@
+{
+  "description": "暮林 · 狼人杀首夜助手",
+  "projectname": "wolfnight",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "mulin-werewolf-night",
+  "version": "1.0.0",
+  "private": true,
+  "description": "暮林 · 狼人杀首夜助手（跨平台移动网页版 / PWA + 微信小程序）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

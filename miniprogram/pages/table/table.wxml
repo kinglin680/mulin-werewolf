@@ -1,0 +1,150 @@
+<view class="page">
+  <block wx:if="{{screen === 'home'}}">
+    <view class="hero">
+      <image src="/forest.svg" mode="aspectFill" class="scene"/>
+      <view class="brand"><view class="kicker">WOLF NIGHT</view><view class="wordmark">暮林</view><view class="tag">狼人杀 · 首夜助手</view></view>
+    </view>
+    <view class="welcome">
+      <view class="section">围坐一桌，各自入局</view>
+      <view class="sub">6–15 人 · 私密看牌 · 首夜语音主持</view>
+      <button class="primary" bindtap="go" data-to="create">创建房间</button>
+      <button class="outline" bindtap="go" data-to="join">输入房间码</button>
+      <button wx:if="{{resume}}" class="link" bindtap="resume" disabled="{{busy}}">回到房间 {{resume}} →</button>
+    </view>
+  </block>
+  <block wx:elif="{{screen !== 'room'}}">
+    <button class="link back" bindtap="go" data-to="home" disabled="{{busy}}">‹　返回</button>
+    <block wx:if="{{screen === 'create'}}">
+      <view class="kicker">01　/　组局</view><view class="heading">创建房间</view>
+      <view class="panel setup">
+        <view class="row"><text>玩家人数</text><text class="note">含房主 · {{n}} 人</text></view>
+        <view class="grid sizes">
+          <button wx:for="{{sizes}}" wx:key="*this" class="seat {{n === item ? 'chosen' : ''}}" data-size="{{item}}" bindtap="count" disabled="{{busy}}">{{item}}</button>
+        </view>
+        <view class="modes">
+          <button class="{{custom ? '' : 'active'}}" data-mode="preset" bindtap="chooseMode" disabled="{{busy}}">推荐阵容</button>
+          <button class="{{custom ? 'active' : ''}}" data-mode="custom" bindtap="chooseMode" disabled="{{busy}}">自定义阵容</button>
+        </view>
+        <block wx:if="{{custom}}">
+          <view class="row group">
+            <view>狼队 · {{wolfTotal}} 人<view class="note">普通狼人 {{counts.wolf}} 人</view></view>
+            <view class="row arrows">
+              <button class="adjust" aria-label="减少狼人" data-delta="-1" disabled="{{busy || wolfTotal <= minWolves}}" bindtap="adjustWolf">−</button>
+              <button class="adjust" aria-label="增加狼人" data-delta="1" disabled="{{busy || !counts.villager || wolfTotal >= n - 1}}" bindtap="adjustWolf">＋</button>
+            </view>
+          </view>
+          <view class="options wolves">
+            <button wx:for="{{wolfOptions}}" wx:key="key" class="option {{item.active ? 'chosen' : ''}}" data-role="{{item.key}}" disabled="{{busy || item.disabled}}" bindtap="toggleRole">{{item.active ? '✓ ' : ''}}{{item.label}}</button>
+          </view>
+          <view class="note">每名狼王替换一名普通狼人，共同参与夜间投票。</view>
+          <view class="row group"><text>好人 · {{n - wolfTotal}} 人</text><text class="note">村民自动补齐 {{counts.villager}} 人</text></view>
+          <view class="options">
+            <button wx:for="{{goodOptions}}" wx:key="key" class="option {{item.active ? 'chosen' : ''}}" data-role="{{item.key}}" disabled="{{busy || item.disabled}}" bindtap="toggleRole">{{item.active ? '✓ ' : ''}}{{item.label}}</button>
+          </view>
+          <view class="note">点击增减身份，每种限一张。白天技能由现场处理。</view>
+          <view class="caution" wx:if="{{wolfTotal * 2 >= n}}">狼队人数已达到或超过好人人数。</view>
+        </block>
+        <view class="summary">{{preview}}</view>
+      </view>
+      <view class="panel setup" wx:if="{{hasWitch}}">
+        <view class="row"><view><view>女巫首夜自救</view><view class="note">{{selfSave ? '允许自救' : '禁止自救'}}</view></view><switch disabled="{{busy}}" checked="{{selfSave}}" data-key="selfSave" color="#c49b58" bindchange="setting"/></view>
+        <view class="row divide" wx:if="{{hasBoth}}"><view><view>同守同救时存活</view><view class="note">被刀玩家{{bothLive ? '存活' : '死亡'}}</view></view><switch disabled="{{busy}}" checked="{{bothLive}}" data-key="bothLive" color="#c49b58" bindchange="setting"/></view>
+      </view>
+      <button class="primary" bindtap="create" loading="{{busy}}" disabled="{{busy}}">创建 {{n}} 人房间</button>
+      <view class="note center">房主手机负责播报，请保持亮屏并打开音量。</view>
+    </block>
+    <block wx:else>
+      <view class="kicker">01　/　入席</view><view class="heading">加入房间</view>
+      <view class="sub">向房主询问六位房间码，入房后可调整座位。</view>
+      <input class="codeinput" maxlength="6" type="number" placeholder="000000" value="{{code}}" bindinput="input" confirm-type="done"/>
+      <button class="primary" disabled="{{code.length !== 6 || busy}}" loading="{{busy}}" bindtap="join">加入房间</button>
+    </block>
+  </block>
+  <block wx:else>
+    <view class="row top">
+      <button class="link" bindtap="copy">房间 {{r.code}}　复制</button>
+      <button class="link muted" bindtap="leave" disabled="{{busy}}">{{r.phase === 'done' ? '返回首页' : '离开'}}</button>
+    </view>
+    <view class="row">
+      <view><view class="kicker">{{r.phase === 'lobby' ? '准备' : r.phase === 'done' || r.phase === 'election' ? '首日' : '首夜'}}　/　我是 {{r.me}} 号{{r.host ? ' · 房主' : ''}}</view>
+        <view class="heading">{{title}}</view>
+      </view>
+      <view class="clock" wx:if="{{playing}}">{{remaining}}<text class="unit"> 秒</text></view>
+    </view>
+    <block wx:if="{{r.phase === 'lobby'}}">
+      <view class="panel">
+        <view class="row"><text>房间规则</text><text class="note">{{filled}} / {{r.n}} 人</text></view>
+        <view class="sub">{{roster}}</view>
+        <view class="rule" wx:if="{{r.counts.witch}}">女巫{{r.rules.selfSave ? '可以' : '不可'}}自救<text wx:if="{{r.counts.guard}}">　·　同守同救{{r.rules.bothLive ? '存活' : '死亡'}}</text></view>
+      </view>
+      <view class="note">点空位换座，按现场座次入座</view>
+      <template is="grid" data="{{seats,selected,busy}}"/>
+      <button wx:if="{{r.host}}" class="primary" disabled="{{busy || filled !== r.n}}" bindtap="start">{{filled === r.n ? '锁定座位并发牌' : '还差 ' + (r.n - filled) + ' 人'}}</button>
+      <view wx:else class="sub center">等房主发牌</view>
+    </block>
+    <block wx:elif="{{r.phase === 'done'}}">
+      <view class="panel result">
+        <view class="kicker">首夜公告</view>
+        <view class="heading">{{report}}</view>
+        <view>{{r.sheriff ? r.sheriff + ' 号当选警长' : '无人当选警长'}}</view>
+        <view class="sub divide">自动流程已结束。{{r.deaths.length ? '请出局玩家接管现场主持。' : '请现场自行安排后续主持。'}}</view>
+      </view>
+      <button class="primary" bindtap="leave">返回首页</button>
+    </block>
+    <block wx:else>
+      <block wx:if="{{r.phase === 'cards'}}">
+        <view class="identity" catchlongpress="reveal" bindtouchend="mask" bindtouchcancel="mask">
+          <view class="sigil">✦</view>
+          <view class="section">{{visible ? roleName : '长按查看身份'}}</view>
+          <view class="sub">{{visible ? hint : '松手后自动遮盖，请避开他人视线'}}</view>
+        </view>
+        <button class="primary" disabled="{{busy || !seen || r.ready}}" bindtap="ready">{{r.ready ? '已确认，请闭眼' : '记住身份，准备入夜'}}</button>
+        <view class="note center">已确认 {{r.count}} / {{r.n}} 人 · 全部确认后自动入夜</view>
+      </block>
+      <block wx:elif="{{r.phase === 'election'}}">
+        <view class="panel">
+          <view class="section">请在现场完成竞选和投票</view>
+          <view class="sub">{{r.host ? '仅录入最终结果。公布前可重新选择。' : '等待房主录入结果，随后公布首夜死讯。'}}</view>
+        </view>
+        <block wx:if="{{r.host}}">
+          <template is="grid" data="{{seats,selected,busy}}"/>
+          <button class="outline {{selected === 0 ? 'chosen' : ''}}" bindtap="pick" data-id="0">无人当选</button>
+          <button class="primary" disabled="{{busy || selected === -1}}" bindtap="announce">确认结果并公布死讯</button>
+        </block>
+      </block>
+      <block wx:else>
+        <view wx:if="{{!mine}}" class="identity waiting">
+          <view class="sigil">☾</view><view class="section">请保持闭眼</view>
+          <view class="sub">听到自己的身份后再行动</view>
+        </view>
+        <block wx:else>
+          <view class="panel">
+            <view wx:if="{{pack}}">狼队座号　{{pack}}</view>
+            <view wx:if="{{r.phase === 'witch'}}">{{r.bite ? '今晚刀口　' + r.bite + ' 号' : '今晚无人被刀'}}<text wx:if="{{r.me === r.bite && !canSave}}"> · 禁止自救</text></view>
+            <view wx:if="{{r.inspection}}" class="section">{{r.inspection.seat}} 号是{{r.inspection.wolf ? '狼人' : '好人'}}</view>
+            <view class="sub">{{r.submitted ? '已提交，请闭眼等待。' : hint}}</view>
+          </view>
+          <block wx:if="{{canAct}}">
+            <button wx:if="{{canSave}}" class="outline" data-kind="save" bindtap="skill" disabled="{{busy || !remaining}}">使用解药救 {{r.bite}} 号</button>
+            <view class="note">{{verb}}目标</view>
+            <template is="grid" data="{{seats,selected,busy}}"/>
+            <button class="primary" disabled="{{selected === -1 || busy || !remaining}}" bindtap="skill">确认{{verb}}{{selected > 0 ? ' ' + selected + ' 号' : ''}}</button>
+            <button class="link" data-kind="pass" disabled="{{busy || !remaining}}" bindtap="skill">本轮跳过</button>
+          </block>
+        </block>
+      </block>
+      <view wx:if="{{r.phase !== 'cards'}}" class="private" catchlongpress="reveal" bindtouchend="mask" bindtouchcancel="mask">{{visible ? roleName : '长按查看我的身份'}}<text wx:if="{{visible && r.inspection}}"> · {{r.inspection.seat}} 号{{r.inspection.wolf ? '狼人' : '好人'}}</text></view>
+    </block>
+    <button wx:if="{{r.host}}" class="link" bindtap="replay">{{r.phase === 'lobby' ? '试播语音' : '重播当前提示'}}</button>
+    <view wx:if="{{audioError}}" class="notice">播放失败，请检查音量或按文字提示继续。</view>
+    <view class="cover" wx:if="{{covered}}"><view class="section">已遮盖本局信息</view><button class="primary" bindtap="dismiss">返回我的座位</button></view>
+  </block>
+  <view class="notice" wx:if="{{warning}}" aria-role="alert">{{warning}}</view>
+</view>
+<template name="grid">
+  <view class="grid">
+    <button wx:for="{{seats}}" wx:key="id" class="seat {{selected === item.id ? 'chosen' : ''}}" disabled="{{busy || item.disabled}}" bindtap="pick" data-id="{{item.id}}">
+      <text>{{item.id}}</text><text class="seatlabel" wx:if="{{item.label}}">{{item.label}}</text>
+    </button>
+  </view>
+</template>

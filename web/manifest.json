@@ -1,0 +1,18 @@
+{
+  "name": "暮林 · 狼人杀首夜助手",
+  "short_name": "暮林",
+  "description": "6-15人狼人杀首夜语音主持与私密看牌助手",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1821",
+  "theme_color": "#0c1821",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
